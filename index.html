@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNF Approval Portal</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">PROJECT CONTROLS • PROCUREMENT GOVERNANCE</div><h1>CNF Approval Portal</h1><p>Change Note Form preparation, approval tracking and SCM closure</p></div>
+  <div class="top-actions"><button class="btn ghost" id="exportBtn">Export CSV</button><button class="btn primary" id="newBtn">+ Create CNF</button></div>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-tab="dashboard">Dashboard</button>
+  <button class="tab" data-tab="prepare">CNF Preparation</button>
+  <button class="tab" data-tab="register">CNF Register</button>
+  <button class="tab" data-tab="approvals">Approvals & SCM</button>
+</nav>
+<main>
+<section id="dashboard" class="page active">
+  <div class="section-head"><div><h2>CNF Dashboard</h2><p>Live status of generated CNFs and approval ageing</p></div><span class="chip" id="lastUpdated">Local data</span></div>
+  <div class="metrics" id="metrics"></div>
+  <div class="panel">
+    <div class="panel-head"><h3>Pending approvals by stage</h3><span class="muted">Ageing is calculated from the date the CNF entered its current stage</span></div>
+    <div class="table-wrap"><table><thead><tr><th>CNF No.</th><th>Project</th><th>Type</th><th>Current pending stage</th><th>Pending with</th><th>Amount (₹)</th><th>Pending days</th></tr></thead><tbody id="pendingRows"></tbody></table></div>
+  </div>
+  <div class="two-col">
+    <div class="panel"><div class="panel-head"><h3>CNF status summary</h3></div><div id="statusSummary" class="status-list"></div></div>
+    <div class="panel"><div class="panel-head"><h3>Approval ageing</h3></div><div id="ageSummary" class="age-bars"></div></div>
+  </div>
+</section>
+<section id="prepare" class="page">
+  <div class="section-head"><div><h2>CNF Preparation</h2><p>Complete the form and detailed calculation before submitting for approval.</p></div><span class="chip">CNF preparation format</span></div>
+  <form id="cnfForm">
+    <div class="panel">
+      <h3>1. CNF basic details</h3>
+      <div class="form-grid">
+        <label>CNF No. <input id="cnfNo" placeholder="Auto-generated if blank"></label>
+        <label>CNF Date <input id="cnfDate" type="date" required></label>
+        <label>Project Name <input id="project" required placeholder="Project / site name"></label>
+        <label>CNF Type <select id="cnfType" required><option value="Supply">Supply</option><option value="Services">Services</option></select></label>
+        <label>CNF Category <select id="category"><option>New Item</option><option>Change in Unit Rate</option><option>Addition of New Items</option><option>PO Short Close</option><option>Scope Change</option><option>Final Amendment</option><option>Addition & Deletion of Items</option><option>Regularization</option><option>New Order</option><option>Engineering Change</option><option>Engineering Calculation</option></select></label>
+        <label>Amendment No. <input id="amendment" placeholder="If applicable"></label>
+        <label>Existing PO No. & Date <input id="po" placeholder="If applicable"></label>
+        <label>Vendor Name <input id="vendor" required></label>
+        <label class="span2">Item / Work Description <input id="description" required></label>
+        <label>Initiator Name <input id="initiator" required></label>
+        <label>Initiator Email / ID <input id="initiatorId" placeholder="Optional"></label>
+        <label class="span2">Reason / Justification <textarea id="justification" rows="3" required placeholder="Explain the requirement and reason for the CNF"></textarea></label>
+        <label class="span2">CNF proposed for change in <div class="checks">
+          <label><input type="checkbox" name="change" value="Quantity"> Quantity</label><label><input type="checkbox" name="change" value="Unit Rate"> Unit Rate</label><label><input type="checkbox" name="change" value="Delivery"> Delivery</label><label><input type="checkbox" name="change" value="Payment"> Payment</label><label><input type="checkbox" name="change" value="Technical Specifications"> Technical Specifications</label><label><input type="checkbox" name="change" value="Other"> Other</label>
+        </div></label>
+        <label class="span2">Schedule impact / remarks <textarea id="schedule" rows="2" placeholder="Engineering, Procurement, Construction or Critical Path impact"></textarea></label>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>2. Detailed CNF calculation</h3><p class="muted">Budget and variation are calculated from the item-wise entries below.</p></div><button type="button" class="btn secondary" id="addLine">+ Add item</button></div>
+      <div class="table-wrap calc-wrap"><table class="calc-table"><thead><tr><th>Sr.</th><th>Item / Work description</th><th>Budget (₹)</th><th>UOM</th><th>Existing Qty</th><th>Existing Rate (₹)</th><th>Revised Qty</th><th>Revised Rate (₹)</th><th>Remarks</th><th></th></tr></thead><tbody id="calcRows"></tbody></table></div>
+      <div class="totals">
+        <div><span>Budget total</span><strong id="budgetTotal">₹0.00</strong></div><div><span>Existing PO value</span><strong id="existingTotal">₹0.00</strong></div><div><span>Revised value (ex-GST)</span><strong id="revisedTotal">₹0.00</strong></div><div><span>Variation (ex-GST)</span><strong id="variation">₹0.00</strong></div><div><span>GST (18%)</span><strong id="gstTotal">₹0.00</strong></div><div class="grand"><span>Revised total (incl. GST)</span><strong id="grandTotal">₹0.00</strong></div>
+      </div>
+      <p class="note" id="budgetNote">Out of budget: No • CEO approval threshold: CNF amount greater than ₹25,00,000 and out of budget.</p>
+    </div>
+    <div class="panel">
+      <h3>3. Commercial / supporting information</h3>
+      <div class="form-grid">
+        <label>GST % <input id="gstRate" type="number" min="0" max="100" step="0.01" value="18"></label>
+        <label>Client approval to proceed <select id="clientProceed"><option>Not applicable</option><option>Yes</option><option>No</option><option>Pending</option></select></label>
+        <label class="span2">Supporting document references <textarea id="attachments" rows="2" placeholder="Drawing, revised BOQ, quotation, calculation, client instruction etc."></textarea></label>
+        <label class="span2">Terms & conditions / additional remarks <textarea id="terms" rows="2" placeholder="Remaining terms and conditions, delivery, payment etc."></textarea></label>
+      </div>
+    </div>
+    <div class="form-actions"><button type="button" class="btn ghost" id="resetForm">Clear form</button><button type="submit" class="btn primary">Save CNF & Submit for Approval</button></div>
+  </form>
+</section>
+<section id="register" class="page">
+  <div class="section-head"><div><h2>CNF Register</h2><p>Search, inspect and print submitted CNFs.</p></div><input id="searchBox" class="search" placeholder="Search CNF, project, vendor…"></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>CNF No.</th><th>Date</th><th>Project</th><th>Type</th><th>Category</th><th>Revised total</th><th>Status</th><th>Current stage</th><th>Action</th></tr></thead><tbody id="registerRows"></tbody></table></div></div>
+</section>
+<section id="approvals" class="page">
+  <div class="section-head"><div><h2>Approvals & SCM Closure</h2><p>Record decisions against the current approval stage or close the CNF after PO preparation.</p></div></div>
+  <div class="panel">
+    <div class="form-grid">
+      <label>Select CNF <select id="actionCnf"></select></label>
+      <label>Actioning role <select id="actionRole"><option>Project Manager</option><option>Construction Manager</option><option>Construction Head</option><option>Project Head</option><option>BU Head</option><option>CEO</option><option>SCM</option></select></label>
+    </div>
+    <div id="actionDetails" class="action-details">Select a CNF to view its current stage and approval history.</div>
+    <div class="form-grid" id="decisionFields">
+      <label>Decision <select id="decision"><option value="Approve">Approve</option><option value="Reject">Reject / Return</option></select></label>
+      <label class="span2">Remarks <textarea id="decisionRemarks" rows="2" placeholder="Enter approval / rejection remarks"></textarea></label>
+    </div>
+    <div class="form-actions"><button class="btn primary" id="submitDecision">Record decision</button></div>
+  </div>
+  <div class="panel">
+    <h3>SCM closure</h3><p class="muted">SCM can close a CNF after PO preparation, with PO reference and closure remarks.</p>
+    <div class="form-grid">
+      <label>Select CNF <select id="scmCnf"></select></label>
+      <label>PO No. <input id="scmPo" placeholder="Generated PO reference"></label>
+      <label class="span2">SCM closure remarks <textarea id="scmRemarks" rows="2" placeholder="PO prepared / CNF closed with remarks"></textarea></label>
+    </div>
+    <div class="form-actions"><button class="btn secondary" id="closeCnf">Close CNF in SCM</button></div>
+  </div>
+</section>
+</main>
+<div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="modalClose">×</button><div id="modalBody"></div></div></div>
+<footer>CNF Approval Portal • Prototype • Data is stored in this browser only</footer>
+<script src="app.js"></script>
+</body></html>
